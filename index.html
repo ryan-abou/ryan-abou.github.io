@@ -1222,7 +1222,7 @@ footer { margin-top: clamp(5rem, 10vw, 8rem); border-top: 1px solid var(--rule);
       freeBtn.querySelector('span').textContent = on ? 'Show the song' : 'Play your own';
       freeBtn.classList.toggle('on', on);
       var touch = window.matchMedia('(pointer: coarse)').matches;
-      if (hint) hint.innerHTML = on ? (touch ? 'Tap or slide across the keys' : 'Click or drag across the keys, or type <kbd>A</kbd>–<kbd>K</kbd>') : songHint;
+      if (hint) hint.innerHTML = on ? (touch ? 'Tap or slide across the keys' : 'Click or drag across the keys, or type <kbd>A</kbd>–<kbd>;</kbd>') : songHint;
       if (!hero.running) draw(t);
     }
     if (sndBtn) sndBtn.addEventListener('click', function () { sndBtn.classList.remove('nudge-brief'); setSound(!soundOn); });
