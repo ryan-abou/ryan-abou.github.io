@@ -1649,7 +1649,7 @@ function shake(field) {
     fetch(form.action, { method: 'POST', body: new FormData(form), headers: { Accept: 'application/json' } })
       .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }, function () { return { ok: r.ok, d: {} }; }); })
       .then(function (x) {
-        if (x.ok && x.d.status === 'success') { say(''); form.reset(); showConfirm(email); }
+        if (x.ok && x.d.status === 'success') { clearTimeout(status._swap); status.classList.remove('is-exit'); status.textContent = ''; form.reset(); showConfirm(email); }
         else { var m = x.d.errors && x.d.errors.messages && x.d.errors.messages[0]; say(m ? m + '.' : 'Something went wrong. Try again in a minute.', true); }
       })
       .catch(function () { say("Couldn't reach the signup service. Try again in a minute.", true); })
