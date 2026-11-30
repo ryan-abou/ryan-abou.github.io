@@ -416,6 +416,16 @@ input[type="range"]::-moz-range-thumb { width: 20px; height: 20px; border-radius
 .sideways .sites-inner { padding-block: 1rem; will-change: transform; }
 .sideways .track { display: flex; gap: 2.25rem; width: max-content; grid-template-columns: none; }
 .sideways .site { width: clamp(19rem, 32vw, 27rem); }
+/* Short laptop screens: the whole section has to fit in one screen height, so tighten it up. */
+@media (min-width: 820px) and (max-height: 760px) {
+  .sideways .sites-inner { padding-block: .5rem; gap: 1rem; }
+  .sideways .sites-inner > div:first-child { display: flex; align-items: baseline; gap: 0 1.5rem; flex-wrap: wrap; }
+  .sideways .sites-inner .intro { margin-top: 0; }
+  .sideways .site { gap: .4rem; }
+  .sideways .site .view { aspect-ratio: auto; height: clamp(8rem, calc(100svh - 26rem), 16rem); }
+  .sideways .site .ctx { margin-top: .25rem; }
+  .sideways .site p:not(.ctx) { font-size: .92rem; line-height: 1.45; }
+}
 
 /* AI and Python */
 .rows { list-style: none; margin: var(--s4) 0 0; padding: 0; }
@@ -1403,9 +1413,16 @@ footer { margin-top: clamp(5rem, 10vw, 8rem); border-top: 1px solid var(--rule);
       var vh = window.innerHeight;
       var a = 0.4 * vh, c = 0.4 * vh, b = Math.max(0.5 * vh, o.hold(vh));
       var Hh = o.inner.offsetHeight;
-      var v = 0.1, K = 1 - v;                  // same crawl speed in every slow zone
+      var v = o.crawl != null ? o.crawl : 0.1, K = 1 - v;   // same crawl speed in every slow zone, unless a zone asks for less drift
       var dA = K * a / 2, dB = K * b, dC = K * c / 2, total = a + b + c;
       var mid = Math.max(-24, (vh - Hh) / 2);  // the section's top on screen at the middle of the hold
+      if (o.fit) {
+        // For a section whose content sits below its own top padding: centre the content itself (not the padding),
+        // and never let it start above the nav, so a short laptop screen still shows all of it.
+        var nav = document.querySelector('.nav'), navH = nav ? nav.offsetHeight : 0;
+        var off = o.inner.getBoundingClientRect().top - o.sec.getBoundingClientRect().top;
+        mid = Math.max(navH + 8, (vh - Hh) / 2) - off;
+      }
       var y0 = mid + a + b / 2 - (dA + dB / 2); // ...and where it sits as the slow-down begins
       o.sec.style.paddingBottom = (base + dA + dB + dC) + 'px';
       z.a = a; z.b = b; z.c = c;
@@ -1535,7 +1552,7 @@ footer { margin-top: clamp(5rem, 10vw, 8rem); border-top: 1px solid var(--rule);
       sec.classList.add('sideways');
       var dist = 0;
       var zone = slowZone({
-        sec: sec, inner: inner,
+        sec: sec, inner: inner, fit: true, crawl: 0.04,
         hold: function (vh) {
           var cs = getComputedStyle(inner);
           dist = Math.max(0, track.scrollWidth - (inner.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)));
