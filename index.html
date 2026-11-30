@@ -547,13 +547,12 @@ footer { margin-top: clamp(5rem, 10vw, 8rem); border-top: 1px solid var(--rule);
 
   <section class="wrap sec" aria-labelledby="feat-title">
     <h2 id="feat-title">What it does</h2>
-    <p class="intro">Working copies of four parts of the app, in its own colors. The practice controls are live.</p>
     <div class="app">
       <article class="feat">
         <h3>Wrong notes</h3>
-        <p>Play D when the song wants D♯ and the key you pressed flashes coral. It stays a dim coral while you hold it, never green, so it can't pass for right.</p>
+        <p>Play D when the song wants D♯ and the key you pressed flashes red. It stays a dim red while you hold it, never green, so it can't pass for right.</p>
         <div class="demo">
-          <svg class="octave" viewBox="0 -70 280 190" aria-label="One octave: a blue D sharp note falls past the keys while the D key flashes coral." role="img">
+          <svg class="octave" viewBox="0 -70 280 190" aria-label="One octave: a blue D sharp note falls past the keys while the D key flashes red." role="img">
             <defs><clipPath id="above"><rect x="0" y="-70" width="280" height="70"/></clipPath></defs>
             <g clip-path="url(#above)"><g class="falling"><rect class="slab" x="72" y="-48" width="16" height="46" rx="3"/><text class="slab-t" x="80" y="-8" text-anchor="middle">D♯</text></g></g>
             <rect x="0" y="-4" width="280" height="4" fill="#050508"/>
@@ -583,7 +582,6 @@ footer { margin-top: clamp(5rem, 10vw, 8rem); border-top: 1px solid var(--rule);
             <div class="center"></div><div class="dot" id="dot"></div>
           </div>
           <div class="meter-labels" aria-hidden="true"><span class="e">early</span><span class="l">late</span></div>
-          <span class="demo-cap">Example readings</span>
         </div>
       </article>
       <article class="feat">
@@ -650,7 +648,7 @@ footer { margin-top: clamp(5rem, 10vw, 8rem); border-top: 1px solid var(--rule);
           </div>
           <div class="confirm-dupe" hidden>
             <h3>You're already signed up</h3>
-            <p><span class="confirm-addr"></span> is already on the Bar 9 list, so there's nothing more to do. A new issue comes out on the 9th of each month.</p>
+            <p><span class="confirm-addr"></span> is already on the Bar 9 list, so there's nothing more to do.</p>
             <p class="confirm-small">Never clicked the confirmation link? <button type="button" class="confirm-redo" id="bar9-confirm-resend">Send the email again</button></p>
           </div>
           <p class="confirm-small">Wrong address? <button type="button" class="confirm-redo" id="bar9-confirm-redo">Use a different email</button></p>
@@ -1039,7 +1037,7 @@ footer { margin-top: clamp(5rem, 10vw, 8rem); border-top: 1px solid var(--rule);
       }
       var lit = {}, gap = Math.max(5, BEAT * pps * 0.06);
       if (!free) {
-        // the song: flat slabs in the hand colour, name at the bottom end, mint once hit
+        // the song: flat slabs in the hand colour, name at the bottom end, green once hit
         for (var lp = 0; lp < 2; lp++) {
           var off = lp * SONG;
           for (i = 0; i < notes.length; i++) {
