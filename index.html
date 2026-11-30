@@ -248,6 +248,14 @@ figcaption, .photo figcaption { font-size: .95rem; color: var(--gray); font-styl
 .rail button { all: unset; cursor: pointer; display: grid; padding: .35rem .6rem; border-radius: 3px; color: var(--gray); transition: color var(--duration-fast); flex: none; }
 .rail button b { font-family: var(--display); font-weight: 600; font-size: 1.05rem; white-space: nowrap; }
 .history:not(.wiping) .counter { display: none; }   /* the running commit count only means something while the builds wipe by */
+/* On short laptop screens the whole section has to fit in one screen height, so the caption moves beside the picture
+   (instead of under it) and the picture gets the height that frees up. */
+@media (min-width: 701px) and (max-height: 820px) {
+  .history.wiping .frames { width: min(100%, max(26rem, calc((100svh - 20rem) * 1.7778 + 14.5rem))); }
+  .history.wiping .frames figure { grid-template-columns: minmax(0, 1fr) 13rem; column-gap: 1.5rem; align-items: end; }
+  .history.wiping .frames figcaption { grid-template-columns: 1fr; align-self: end; }
+  .history.wiping .frames .what { grid-column: auto; }
+}
 @media (max-width: 700px) {
   .history .frames { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
   .history .frames figure { grid-template-columns: 7.5rem minmax(0, 1fr); gap: .9rem; align-items: start; }
