@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hive Mind: The Mind, online</title>
+<script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* Plan: deep-night table, glowing numbered cards, one accent (violet) + red for mistakes, gold for stars. */
+:root{--bg:#0b0e1a;--panel:#151a2e;--panel2:#1d2440;--line:#2b3458;--ink:#eef0ff;--mute:#9aa3c7;--acc:#8b7bff;--acc2:#5be0c8;--bad:#ff5a6e;--gold:#ffc857;--r:14px}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:radial-gradient(1200px 700px at 50% -10%,#1b2150 0%,var(--bg) 60%);color:var(--ink);font:16px/1.45 "Space Grotesk",system-ui,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer;border:0;border-radius:10px;padding:.6em 1em;background:var(--panel2);border:1px solid var(--line)}
+button:hover:not(:disabled){border-color:var(--acc)}button:disabled{opacity:.45;cursor:default}
+button.pri{background:var(--acc);border-color:var(--acc);color:#0b0e1a;font-weight:700}
+input{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:.6em .8em;width:100%}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:880px;margin:0 auto;padding:20px 16px 40px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+h1{font-size:22px;margin:0;letter-spacing:.02em}h1 span{color:var(--acc)}
+.sub{color:var(--mute);font-size:14px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:18px;margin-bottom:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.grow{flex:1;min-width:160px}
+.banner{background:#2a1830;border:1px solid var(--bad);border-radius:var(--r);padding:12px 14px;margin-bottom:14px;font-size:14px}
+.code{font-size:34px;font-weight:700;letter-spacing:.25em;color:var(--acc2)}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:99px;background:var(--panel2);border:1px solid var(--line);font-size:14px}
+.dot{width:10px;height:10px;border-radius:50%}
+.set{display:grid;grid-template-columns:1fr auto;gap:10px 16px;align-items:center}
+.step{display:flex;align-items:center;gap:8px}.step button{padding:.3em .7em}.step b{min-width:2.2em;text-align:center;font-size:18px}
+.hint{font-size:13px;color:var(--mute)}
+.warn{color:var(--gold)}
+</style>
+<div class="wrap">
+<header><div><h1>Hive <span>Mind</span></h1><div class="sub">Play The Mind with friends: no talking, just timing.</div></div><div id="hdr"></div></header>
+<div id="app"><div class="box">Loading…</div></div>
+</div>
+
+<style>
+.hud{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-bottom:14px}
+.hud .chip{font-size:15px;padding:6px 12px}
+.table{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:16px}
+.pl{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px}
+.pl.me{border-color:var(--acc)}.pl .n{font-weight:600;display:flex;gap:6px;align-items:center}
+.pl .meta{color:var(--mute);margin-top:4px}
+.pile{display:flex;flex-direction:column;align-items:center;gap:8px;margin:8px 0 22px}
+.card{width:92px;height:128px;border-radius:12px;display:grid;place-items:center;font-size:38px;font-weight:700;background:linear-gradient(160deg,#2a2f63,#141836);border:2px solid #4a4f9a;box-shadow:0 0 24px rgba(139,123,255,.25)}
+.card.big{width:120px;height:168px;font-size:54px;box-shadow:0 0 50px rgba(139,123,255,.45)}
+.card.empty{border-style:dashed;color:var(--mute);font-size:15px;background:transparent;box-shadow:none}
+.hand{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:10px 0}
+.hand .card{cursor:default;opacity:.75}
+.hand .card.next{cursor:pointer;opacity:1;border-color:var(--acc2);box-shadow:0 0 30px rgba(91,224,200,.45);transform:translateY(-6px)}
+.hand .card.next:hover{transform:translateY(-10px)}
+.card{transition:transform .15s}
+.recent{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}.recent span{font-size:13px;color:var(--mute);background:var(--panel2);border-radius:6px;padding:2px 7px}
+.toast{position:fixed;left:50%;top:18px;transform:translateX(-50%);max-width:92vw;background:#3a1220;border:1px solid var(--bad);padding:12px 18px;border-radius:12px;z-index:9;font-weight:600;animation:pop .25s}
+.toast.good{background:#10322c;border-color:var(--acc2)}.toast.gold{background:#3a2e0e;border-color:var(--gold)}
+@keyframes pop{from{opacity:0;transform:translate(-50%,-10px)}}
+.shake{animation:shake .4s}@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.overlay{text-align:center;padding:26px}.overlay h2{margin:0 0 8px;font-size:28px}
+.actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:8px}
+.on{background:#3a2e0e!important;border-color:var(--gold)!important}
+.holdon{background:#123a35!important;border-color:var(--acc2)!important}
+</style>
+<div id="toast"></div>
+
+<script>
+const COLORS=['#8b7bff','#5be0c8','#ff8fab','#ffc857','#7cc7ff','#b8f07a','#ff9f5a','#e48bff'];
+const S={netErr:'',code:null,me:null,name:'',host:false,peers:[],state:null,myPres:{},myPlays:[],myRound:-1,applied:{},lastEv:0,offline:false,joining:false,joinedAt:0};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+try{S.name=localStorage.getItem('hm-name')||''}catch(e){}
+const hashCode=()=>{const h=(location.hash||'').slice(1).toLowerCase();return /^[a-z]{4}$/.test(h)?h:''};
+
+/* ---------- networking (PeerJS: browsers connect directly; host's browser runs the game) ---------- */
+const PREFIX='hivemind-rya-';
+let peerObj=null,conns={},hostConn=null,otherPres={};
+function setPres(patch){Object.assign(S.myPres,patch);for(const k in patch)if(patch[k]===null)delete S.myPres[k];
+  if(S.host){rebuildPeers();broadcast()}else if(hostConn&&hostConn.open){try{hostConn.send({t:'pres',p:S.myPres})}catch(e){}}}
+function rebuildPeers(){S.peers=[{peer:S.me,sameTab:true,presence:S.myPres}].concat(Object.keys(otherPres).map(id=>({peer:id,sameTab:false,presence:otherPres[id]})))}
+let bq=false;function broadcast(){if(bq)return;bq=true;queueMicrotask(()=>{bq=false;const msg={t:'sync',peers:S.peers.map(p=>({peer:p.peer,presence:p.presence}))};
+  for(const id in conns){const c=conns[id];if(c.open){try{c.send(msg)}catch(e){}}}})}
+function groupPeers(){return S.peers.filter(p=>p.presence&&p.presence.code===S.code&&p.presence.mind)}
+function presOf(peer){if(peer===S.me)return S.myPres;const p=S.peers.find(x=>x.peer===peer);return p?p.presence:null}
+function hostPeer(){return groupPeers().find(p=>p.presence.isHost&&p.presence.state)||null}
+function view(){if(S.host&&S.state)return S.state;const h=hostPeer();return h?h.presence.state:null}
+function newCode(){const L='abcdefghjkmnpqrstuvwxyz';let c='';for(let i=0;i<4;i++)c+=L[Math.floor(Math.random()*L.length)];return c}
+function resetNet(){try{peerObj&&peerObj.destroy()}catch(e){}peerObj=null;conns={};hostConn=null;otherPres={}}
+function enter(code,asHost,tries){
+  if(typeof Peer==='undefined'){toast('Couldn’t load the multiplayer library. Check your connection and reload.');return}
+  resetNet();S.joining=true;S.netErr='';render();
+  S.code=code;S.host=asHost;S.state=null;S.myPlays=[];S.myRound=-1;S.applied={};S.myPres={};S.peers=[];
+  const p=asHost?new Peer(PREFIX+code):new Peer();peerObj=p;
+  p.on('open',id=>{S.me=id;S.joining=false;S.joinedAt=Date.now();try{location.hash=code}catch(e){}
+    S.myPres={mind:1,code,name:S.name.slice(0,16),isHost:asHost,starVote:-1,hold:false};
+    if(asHost){rebuildPeers();createState();}
+    else{const c=p.connect(PREFIX+code,{reliable:true});hostConn=c;
+      c.on('open',()=>{c.send({t:'pres',p:S.myPres});render()});
+      c.on('data',d=>{if(!d||d.t!=='sync'||!Array.isArray(d.peers))return;S.peers=d.peers.map(x=>({peer:String(x.peer),sameTab:x.peer===S.me,presence:x.peer===S.me?S.myPres:(x.presence||{})}));render()});
+      c.on('close',()=>{S.netErr='Lost connection to the host.';S.peers=[];render()});}
+    setTimeout(render,4000);render()});
+  p.on('connection',c=>{if(!S.host)return;c.on('open',()=>{conns[c.peer]=c;});
+    c.on('data',d=>{if(!d||d.t!=='pres'||typeof d.p!=='object')return;const pr=d.p;delete pr.state;pr.isHost=false;otherPres[c.peer]=pr;conns[c.peer]=c;rebuildPeers();hostTick();broadcast();render()});
+    c.on('close',()=>{delete conns[c.peer];delete otherPres[c.peer];rebuildPeers();hostTick();broadcast();render()})});
+  p.on('error',err=>{const t=err&&err.type;
+    if(t==='unavailable-id'&&asHost&&(tries||0)<5){enter(newCode(),true,(tries||0)+1);return}
+    if(t==='peer-unavailable'){S.netErr='No game found with code '+code.toUpperCase()+'. Check the code, and make sure the host still has the page open.'}
+    else S.netErr='Connection problem ('+(t||'unknown')+'). Try again.';
+    S.joining=false;render()});
+  p.on('disconnected',()=>{try{p.reconnect()}catch(e){}});
+}
+function leave(){resetNet();S.code=null;S.host=false;S.state=null;S.peers=[];S.netErr='';try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}render()}
+
+/* ---------- host logic ---------- */
+function createState(){
+  S.state={phase:'lobby',settings:{start:1,inc:1,levels:8,lives:3,stars:1,bonus:true},players:[],level:0,lives:0,stars:0,round:0,starId:0,hands:{},pile:[],count:0,ev:0,event:null};
+  syncLobby();push();
+}
+function push(){if(S.host&&S.state)setPres({state:S.state})}
+function syncLobby(){
+  const st=S.state;if(st.phase!=='lobby')return false;
+  const list=groupPeers().filter(p=>p.presence.name||p.peer===S.me).slice(0,8).map((p,i)=>({p:p.peer,n:String((p.peer===S.me?S.name:p.presence.name)||'Player').slice(0,16)}));
+  if(!list.find(x=>x.p===S.me)&&S.me)list.unshift({p:S.me,n:S.name.slice(0,16)});
+  list.forEach((x,i)=>x.c=i);
+  const was=JSON.stringify(st.players);st.players=list;return was!==JSON.stringify(list);
+}
+function cardsFor(st,level){const n=Math.max(1,st.players.length);return Math.max(1,Math.min(st.settings.start+st.settings.inc*(level-1),Math.floor(100/n)))}
+function deal(st){
+  st.round++;st.starId++;st.pile=[];st.count=0;st.phase='playing';
+  const deck=[...Array(100)].map((_,i)=>i+1);for(let i=99;i>0;i--){const j=Math.floor(Math.random()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]]}
+  const k=cardsFor(st,st.level);st.hands={};st.players.forEach(pl=>{st.hands[pl.p]=deck.splice(0,k).sort((a,b)=>a-b)});
+}
+function startGame(){const st=S.state;syncLobby();if(!st.players.length)return;st.level=1;st.lives=st.settings.lives;st.stars=st.settings.stars;st.event=null;deal(st);push();render()}
+function nextLevel(){const st=S.state;st.level++;st.event=null;deal(st);push();render()}
+function toLobby(){const st=S.state;st.phase='lobby';st.hands={};st.pile=[];st.event=null;syncLobby();push();render()}
+function dropAway(){const st=S.state;const here=new Set(groupPeers().map(p=>p.peer));here.add(S.me);
+  st.players=st.players.filter(pl=>here.has(pl.p));for(const k in st.hands)if(!here.has(k))delete st.hands[k];checkDone(st);push();render()}
+function nameOf(st,p){const pl=st.players.find(x=>x.p===p);return pl?pl.n:'Someone'}
+function evt(st,e){st.ev++;st.event=e}
+function applyPlay(st,p,c){
+  const h=st.hands[p];if(!h)return false;const i=h.indexOf(c);if(i<0)return false;
+  h.splice(i,1);st.pile.push(c);if(st.pile.length>14)st.pile.shift();st.count++;
+  const lost=[];for(const q in st.hands){const low=st.hands[q].filter(x=>x<c);if(low.length){lost.push([q,low]);st.hands[q]=st.hands[q].filter(x=>x>c)}}
+  if(lost.length){st.lives--;evt(st,{k:'mistake',by:p,card:c,lost});if(st.lives<=0){st.phase='lost';return true}}
+  checkDone(st);return true;
+}
+function checkDone(st){
+  if(st.phase!=='playing')return;
+  if(Object.values(st.hands).every(h=>!h.length)){
+    if(st.level>=st.settings.levels){st.phase='won';evt(st,{k:'won'});return}
+    let reward=null;if(st.settings.bonus){if([2,5,8].includes(st.level)&&st.stars<3){st.stars++;reward='star'}else if([3,6,9].includes(st.level)&&st.lives<5){st.lives++;reward='life'}}
+    st.phase='levelDone';evt(st,{k:'level',reward});
+  }
+}
+function hostTick(){
+  if(!S.host||!S.state)return;const st=S.state;let changed=false;
+  if(st.phase==='lobby')changed=syncLobby();
+  if(st.phase==='playing'){
+    const pend=[];
+    for(const pl of st.players){const pr=presOf(pl.p);const pd=pr&&pr.played;if(!pd||pd.r!==st.round||!Array.isArray(pd.c))continue;
+      const key=st.round+':'+pl.p;const done=S.applied[key]||(S.applied[key]=new Set());
+      for(const c of pd.c){if(typeof c==='number'&&!done.has(c)){done.add(c);pend.push([c,pl.p])}}}
+    pend.sort((a,b)=>a[0]-b[0]);
+    for(const [c,p] of pend){if(st.phase!=='playing')break;if(applyPlay(st,p,c))changed=true}
+    if(st.phase==='playing'&&st.stars>0){
+      const all=st.players.every(pl=>{const pr=presOf(pl.p);return pr&&pr.starVote===st.starId});
+      if(all){st.stars--;st.starId++;const shown=[];for(const q in st.hands){if(st.hands[q].length){shown.push([q,st.hands[q].shift()])}}
+        evt(st,{k:'star',shown});checkDone(st);changed=true}
+    }
+  }
+  if(changed)push();
+}
+
+/* ---------- player actions ---------- */
+function myHand(st){const h=(st.hands&&st.hands[S.me])||[];if(S.myRound!==st.round)return h.slice();return h.filter(c=>!S.myPlays.includes(c))}
+function playLowest(){const st=view();if(!st||st.phase!=='playing')return;const h=myHand(st);if(!h.length)return;
+  if(S.myRound!==st.round){S.myRound=st.round;S.myPlays=[]}S.myPlays.push(h[0]);
+  setPres({played:{r:st.round,c:S.myPlays.slice()},hold:false});hostTick();render()}
+function voteStar(){const st=view();if(!st)return;setPres({starVote:S.myPres.starVote===st.starId?-1:st.starId});hostTick();render()}
+function toggleHold(){setPres({hold:!S.myPres.hold});render()}
+function setSetting(k,d){const st=S.state;if(!st)return;const lim={start:[1,25],inc:[0,3],levels:[1,12],lives:[1,5],stars:[0,3]}[k];
+  st.settings[k]=Math.max(lim[0],Math.min(lim[1],st.settings[k]+d));push();render()}
+function preset(){const st=S.state;const n=Math.max(1,st.players.length);st.settings={start:1,inc:1,levels:{1:12,2:12,3:10,4:8}[n]||8,lives:n,stars:1,bonus:true};push();render()}
+
+/* ---------- toasts ---------- */
+let tt;function toast(msg,cls){const t=$('toast');t.innerHTML='<div class="toast '+(cls||'')+'">'+msg+'</div>';clearTimeout(tt);tt=setTimeout(()=>t.innerHTML='',4200)}
+function showEvent(st){
+  if(!st||!st.event||st.ev===S.lastEv)return;const first=S.lastEv===0&&Date.now()-S.joinedAt<1500;S.lastEv=st.ev;if(first)return;const e=st.event;
+  if(e.k==='mistake'){const parts=e.lost.map(([q,cs])=>esc(nameOf(st,q))+' had '+cs.join(', ')).join('; ');
+    toast('💥 '+esc(nameOf(st,e.by))+' played '+e.card+', but '+parts+'. Life lost.');const a=$('app');a.classList.remove('shake');void a.offsetWidth;a.classList.add('shake')}
+  else if(e.k==='star')toast('⭐ Throwing star! Everyone drops their lowest: '+e.shown.map(([q,c])=>esc(nameOf(st,q))+' '+c).join(', '),'gold');
+  else if(e.k==='level')toast('✨ Level cleared!'+(e.reward==='life'?' +1 life':e.reward==='star'?' +1 throwing star':''),'good');
+}
+
+/* ---------- rendering ---------- */
+function stepper(k,v,host){return '<div class="step">'+(host?'<button data-a="set" data-k="'+k+'" data-d="-1">−</button>':'')+'<b>'+v+'</b>'+(host?'<button data-a="set" data-k="'+k+'" data-d="1">+</button>':'')+'</div>'}
+function render(){
+  const app=$('app');$('hdr').innerHTML=S.code?'<button data-a="leave">Leave</button>':'';
+  if(S.code&&S.netErr&&!view()){app.innerHTML='<div class="banner">'+esc(S.netErr)+'</div><div class="actions"><button class="pri" data-a="leave">Back</button></div>';return}
+  if(S.code&&S.joining){app.innerHTML='<div class="box">Connecting…</div>';return}
+  if(!S.code){
+    const hc=hashCode();
+    app.innerHTML='<div class="box"><div class="row"><div class="grow"><label class="hint">Your name</label><input id="nm" maxlength="16" placeholder="e.g. Ryan" value="'+esc(S.name)+'"></div></div>'+
+    '<div class="row" style="margin-top:14px"><button class="pri" data-a="create" '+''+'>Create a game</button><span class="hint">or</span>'+
+    '<input id="cd" style="width:120px;text-transform:uppercase;letter-spacing:.2em" maxlength="4" placeholder="CODE" value="'+esc(hc.toUpperCase())+'"><button data-a="join" '+''+'>Join</button></div>'+
+    ''+'</div>'+rulesBox();return}
+  const st=view();
+  if(!st){app.innerHTML='<div class="box"><div class="hint">Game code</div><div class="code">'+esc(S.code.toUpperCase())+'</div><p>'+(Date.now()-S.joinedAt>3000?'No host found for this code yet. Check the code, or ask the host to keep the page open.':'Looking for the host…')+'</p></div>';return}
+  showEvent(st);
+  if(st.phase==='lobby')return renderLobby(app,st);
+  renderGame(app,st);
+}
+function rulesBox(){return '<div class="box"><b>How to play</b><p class="hint" style="margin:.5em 0 0">Everyone gets numbered cards (1–100). Together you must play every card onto one pile in rising order, but <b>no talking</b> about your numbers. You just play your lowest card when it feels like the right moment. If someone plays a card while another player still holds a lower one, you lose a life and the lower cards are thrown out. Clear all the levels to win. Everyone voting for a <b>throwing star</b> makes each player drop their lowest card. ✋ Hold lets you signal “wait, I need a second.”</p></div>'}
+function playerChips(st){return st.players.map(pl=>'<span class="chip"><span class="dot" style="background:'+COLORS[pl.c%8]+'"></span>'+esc(pl.n)+(pl.p===S.me?' (you)':'')+'</span>').join(' ')}
+function renderLobby(app,st){
+  const s=st.settings,host=S.host,n=Math.max(1,st.players.length);
+  const maxNeed=s.start+s.inc*(s.levels-1),cap=Math.floor(100/n);
+  const plan=[...Array(s.levels)].map((_,i)=>Math.min(s.start+s.inc*i,cap));
+  app.innerHTML='<div class="box"><div class="row" style="justify-content:space-between"><div><div class="hint">Game code: send it to your friends</div><div class="code">'+esc(S.code.toUpperCase())+'</div></div>'+
+  '<div style="max-width:320px"><div class="hint">Or send them the invite link:</div><div class="row" style="margin-top:6px"><input id="inv" readonly value="'+esc(location.origin+location.pathname+'#'+S.code)+'"><button data-a="copy">Copy</button></div></div></div>'+
+  '<div style="margin-top:12px" class="row">'+playerChips(st)+'</div></div>'+
+  '<div class="box"><div class="row" style="justify-content:space-between;margin-bottom:12px"><b>Settings</b>'+(host?'<button data-a="preset">Classic rules for '+n+' player'+(n>1?'s':'')+'</button>':'<span class="hint">The host sets these</span>')+'</div>'+
+  '<div class="set"><div>Cards per person in level 1</div>'+stepper('start',s.start,host)+
+  '<div>Extra cards each new level</div>'+stepper('inc',s.inc,host)+
+  '<div>Levels to win</div>'+stepper('levels',s.levels,host)+
+  '<div>Lives</div>'+stepper('lives',s.lives,host)+
+  '<div>Throwing stars</div>'+stepper('stars',s.stars,host)+
+  '<div>Bonus lives & stars between levels</div><div>'+(host?'<button data-a="bonus">'+(s.bonus?'On':'Off')+'</button>':(s.bonus?'On':'Off'))+'</div></div>'+
+  '<p class="hint" style="margin:14px 0 0">Cards per person by level: '+plan.join(' → ')+'</p>'+
+  (maxNeed>cap?'<p class="hint warn" style="margin:6px 0 0">With '+n+' players only '+cap+' cards each fit in a 100-card deck, so later levels are capped at '+cap+'.</p>':'')+
+  '</div>'+(host?'<div class="actions"><button class="pri" data-a="start" '+(st.players.length?'':'disabled')+'>Start game</button></div>':'<p class="hint" style="text-align:center">Waiting for the host to start…</p>');
+}
+function renderGame(app,st){
+  const inGame=st.players.some(pl=>pl.p===S.me),here=new Set(groupPeers().map(p=>p.peer));here.add(S.me);
+  const hearts='❤️'.repeat(Math.max(0,st.lives))||'—',stars='⭐'.repeat(st.stars)||'none';
+  const votes=st.players.filter(pl=>{const pr=presOf(pl.p);return pr&&pr.starVote===st.starId}).length;
+  let h='<div class="hud"><span class="chip">Level '+st.level+' / '+st.settings.levels+'</span><span class="chip">Lives '+hearts+'</span><span class="chip">Stars '+stars+'</span><span class="chip">'+cardsFor(st,st.level)+' cards each</span></div>';
+  h+='<div class="table">'+st.players.map(pl=>{const pr=presOf(pl.p)||{};const left=(st.hands[pl.p]||[]).length;const away=!here.has(pl.p);
+    return '<div class="pl'+(pl.p===S.me?' me':'')+'"><div class="n"><span class="dot" style="background:'+COLORS[pl.c%8]+'"></span>'+esc(pl.n)+(pl.p===S.me?' (you)':'')+(pr.hold?' ✋':'')+(pr.starVote===st.starId?' ⭐':'')+'</div>'+
+    '<div class="meta">'+(away?'away · ':'')+left+' card'+(left===1?'':'s')+' left</div></div>'}).join('')+'</div>';
+  const top=st.pile.length?st.pile[st.pile.length-1]:null;
+  h+='<div class="pile">'+(top?'<div class="card big">'+top+'</div>':'<div class="card big empty">Pile</div>')+
+    '<div class="hint">'+st.count+' played'+(st.pile.length>1?' · recent:':'')+'</div><div class="recent">'+st.pile.slice(0,-1).slice(-10).map(c=>'<span>'+c+'</span>').join('')+'</div></div>';
+  if(st.phase==='playing'){
+    if(inGame){const hand=myHand(st);
+      h+='<div class="box" style="text-align:center"><div class="hint">Your hand: tap your glowing card to play it</div><div class="hand">'+
+      (hand.length?hand.map((c,i)=>'<div class="card'+(i===0?' next':'')+'" '+(i===0?'data-a="play" role="button" tabindex="0"':'')+'>'+c+'</div>').join(''):'<div class="hint" style="padding:30px">You’re out of cards. Watch the others.</div>')+'</div>'+
+      '<div class="actions"><button data-a="hold" class="'+(S.myPres.hold?'holdon':'')+'">✋ '+(S.myPres.hold?'Holding…':'Hold')+'</button>'+
+      '<button data-a="star" class="'+(S.myPres.starVote===st.starId?'on':'')+'" '+(st.stars>0?'':'disabled')+'>⭐ Vote throwing star ('+votes+'/'+st.players.length+')</button></div></div>';
+    }else h+='<p class="hint" style="text-align:center">You’re watching this game. You can join when it goes back to the lobby.</p>';
+  }else{
+    const msg={levelDone:['Level '+st.level+' cleared!','Perfect sync. Ready for '+cardsFor(st,st.level+1)+' cards each?'],won:['You won! 🎉','All '+st.settings.levels+' levels cleared. Total mind-meld.'],lost:['Out of lives','You made it to level '+st.level+'. Run it back?']}[st.phase]||['',''];
+    h+='<div class="box overlay"><h2>'+msg[0]+'</h2><p class="hint">'+msg[1]+'</p><div class="actions">'+
+      (S.host?(st.phase==='levelDone'?'<button class="pri" data-a="next">Next level</button>':'')+'<button '+(st.phase==='levelDone'?'':'class="pri"')+' data-a="lobby">Back to lobby</button>':'<span class="hint">Waiting for the host…</span>')+'</div></div>';
+  }
+  if(S.host&&st.players.some(pl=>!here.has(pl.p)))h+='<div class="actions"><button data-a="drop">Remove away players</button></div>';
+  app.innerHTML=h;
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const a=b.dataset.a;
+  if(a==='create'||a==='join'){const nm=($('nm').value||'').trim();if(!nm){toast('Type your name first.');$('nm').focus();return}
+    S.name=nm.slice(0,16);try{localStorage.setItem('hm-name',S.name)}catch(e){}
+    if(a==='create')enter(newCode(),true)
+    else{const c=($('cd').value||'').trim().toLowerCase();if(!/^[a-z]{4}$/.test(c)){toast('Codes are 4 letters.');return}enter(c,false)}}
+  else if(a==='leave')leave();
+  else if(a==='copy'){const v=$('inv').value;(navigator.clipboard?navigator.clipboard.writeText(v):Promise.reject()).then(()=>toast('Invite link copied!','good'),()=>{$('inv').select();toast('Select the link and copy it.')})}
+  else if(a==='set')setSetting(b.dataset.k,+b.dataset.d);
+  else if(a==='bonus'){S.state.settings.bonus=!S.state.settings.bonus;push();render()}
+  else if(a==='preset')preset();
+  else if(a==='start')startGame();
+  else if(a==='next')nextLevel();
+  else if(a==='lobby')toLobby();
+  else if(a==='drop')dropAway();
+  else if(a==='play')playLowest();
+  else if(a==='star')voteStar();
+  else if(a==='hold')toggleHold();
+});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.a==='play')playLowest()});
+render();
+window.addEventListener('beforeunload',()=>{try{peerObj&&peerObj.destroy()}catch(e){}});
+</script>
+</body>
+</html>
